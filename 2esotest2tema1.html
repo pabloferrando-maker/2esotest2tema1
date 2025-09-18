@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Interactivo: La Materia y sus Transformaciones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .quiz-container, .level-selector, .results-container {
+            background-color: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .correct {
+            background-color: #22c55e !important;
+            color: white !important;
+            border-color: #16a34a !important;
+        }
+        .incorrect {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626 !important;
+        }
+        .disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        .celebration {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .confetti {
+            width: 15px;
+            height: 15px;
+            background-color: #f9a825;
+            position: absolute;
+            top: -20px;
+            animation: confetti-fall 3s linear infinite;
+        }
+        .confetti:nth-child(2) { background-color: #29b6f6; left: 10%; animation-delay: 0.3s; }
+        .confetti:nth-child(3) { background-color: #66bb6a; left: 20%; animation-delay: 0.8s; }
+        .confetti:nth-child(4) { background-color: #ec407a; left: 30%; animation-delay: 1.2s; }
+        .confetti:nth-child(5) { background-color: #ef5350; left: 40%; animation-delay: 1.7s; }
+        .confetti:nth-child(6) { background-color: #ab47bc; left: 50%; animation-delay: 2s; }
+        .confetti:nth-child(7) { background-color: #42a5f5; left: 60%; animation-delay: 2.5s; }
+        .confetti:nth-child(8) { background-color: #ff7043; left: 70%; animation-delay: 2.8s; }
+        .confetti:nth-child(9) { background-color: #9ccc65; left: 80%; animation-delay: 3s; }
+        .confetti:nth-child(10) { background-color: #5c6bc0; left: 90%; animation-delay: 3.3s; }
+
+        @keyframes confetti-fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-gray-800 p-4 sm:p-8 flex items-center justify-center min-h-screen">
+
+    <div class="max-w-3xl w-full mx-auto">
+        <!-- Level Selector -->
+        <div id="level-selector" class="level-selector text-center">
+            <h1 class="text-3xl font-bold mb-2">Test sobre la Materia</h1>
+            <p class="text-gray-600 mb-8">Elige un nivel de dificultad para comenzar.</p>
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="startQuiz('facil')" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg text-lg shadow-md transition-transform transform hover:scale-105">Fácil</button>
+                <button onclick="startQuiz('medio')" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-6 rounded-lg text-lg shadow-md transition-transform transform hover:scale-105">Medio</button>
+                <button onclick="startQuiz('dificil')" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-lg text-lg shadow-md transition-transform transform hover:scale-105">Difícil</button>
+            </div>
+        </div>
+
+        <!-- Quiz Container -->
+        <div id="quiz-container" class="quiz-container hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 id="question-counter" class="text-lg font-semibold text-gray-700"></h2>
+                <div id="score-display" class="text-lg font-bold text-blue-600">Puntuación: 0</div>
+            </div>
+            <p id="question-text" class="text-xl font-bold mb-6 text-gray-900"></p>
+            <div id="options-container" class="grid grid-cols-1 gap-4">
+                <!-- Options will be inserted here -->
+            </div>
+            <div class="mt-8 text-right">
+                <button id="next-btn" onclick="nextQuestion()" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hidden">Siguiente</button>
+            </div>
+        </div>
+
+        <!-- Results Container -->
+        <div id="results-container" class="results-container hidden text-center">
+            <h2 class="text-3xl font-bold mb-4">¡Test Completado!</h2>
+            <p id="final-score" class="text-xl mb-2"></p>
+            <p id="final-grade" class="text-5xl font-bold text-blue-600 mb-6"></p>
+            <button onclick="resetQuiz()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-8 rounded-lg text-lg">Intentar de Nuevo</button>
+        </div>
+    </div>
+
+    <!-- Celebration Overlay -->
+    <div id="celebration" class="celebration hidden">
+        <div class="text-center bg-white p-10 rounded-xl shadow-2xl relative z-10">
+            <h2 class="text-4xl font-bold text-yellow-500 mb-4">¡¡EXCELENTE!!</h2>
+            <p class="text-xl text-gray-700">¡Has conseguido una puntuación casi perfecta!</p>
+            <p id="celebration-grade" class="text-7xl font-bold text-green-500 my-4"></p>
+        </div>
+        <div class="confetti"></div><div class="confetti"></div><div class="confetti"></div>
+        <div class="confetti"></div><div class="confetti"></div><div class="confetti"></div>
+        <div class="confetti"></div><div class="confetti"></div><div class="confetti"></div>
+        <div class="confetti"></div>
+    </div>
+
+
+<script>
+    const questions = [
+        // Fácil (10 questions)
+        {
+            level: 'facil',
+            question: '¿Qué filósofo griego propuso por primera vez la idea de partículas indivisibles llamadas "átomos"?',
+            options: ['Aristóteles', 'Platón', 'Dalton', 'Demócrito', 'Sócrates'],
+            answer: 3
+        },
+        {
+            level: 'facil',
+            question: 'El cambio de estado de sólido a líquido se llama:',
+            options: ['Vaporización', 'Fusión', 'Solidificación', 'Condensación', 'Sublimación'],
+            answer: 1
+        },
+        {
+            level: 'facil',
+            question: '¿En qué estado de la materia las partículas están muy separadas y se mueven libremente?',
+            options: ['Sólido', 'Líquido', 'Plasma', 'Gas', 'Condensado de Bose-Einstein'],
+            answer: 3
+        },
+        {
+            level: 'facil',
+            question: '¿Qué estado de la materia tiene un volumen fijo pero su forma es variable (adopta la del recipiente)?',
+            options: ['Sólido', 'Gas', 'Plasma', 'Líquido', 'Todos los anteriores'],
+            answer: 3
+        },
+        {
+            level: 'facil',
+            question: 'El paso de gas a líquido se conoce como:',
+            options: ['Fusión', 'Sublimación', 'Condensación', 'Vaporización', 'Solidificación'],
+            answer: 2
+        },
+        {
+            level: 'facil',
+            question: 'Según John Dalton, en una reacción química, los átomos...',
+            options: ['Se destruyen', 'Se crean de la nada', 'Se reorganizan', 'Se convierten en energía', 'Ninguna es correcta'],
+            answer: 2
+        },
+        {
+            level: 'facil',
+            question: 'La idea de que la materia estaba formada por tierra, agua, aire y fuego fue propuesta por:',
+            options: ['Demócrito', 'Dalton', 'Newton', 'Leucipo', 'Aristóteles'],
+            answer: 4
+        },
+        {
+            level: 'facil',
+            question: '¿Cómo es el movimiento de las partículas en un sólido?',
+            options: ['Se mueven libremente', 'Vibran en posiciones fijas', 'Se deslizan unas sobre otras', 'No se mueven en absoluto', 'Rotan a gran velocidad'],
+            answer: 1
+        },
+        {
+            level: 'facil',
+            question: 'El cambio directo de sólido a gas, sin pasar por líquido, se llama:',
+            options: ['Condensación', 'Fusión', 'Ebullición', 'Sublimación', 'Deposición'],
+            answer: 3
+        },
+        {
+            level: 'facil',
+            question: 'Generalmente, ¿qué estado de la materia presenta mayor densidad?',
+            options: ['Gas', 'Líquido', 'Plasma', 'Sólido', 'Todos tienen la misma'],
+            answer: 3
+        },
+        // Medio (10 questions)
+        {
+            level: 'medio',
+            question: '¿Cuál es la principal diferencia entre las ideas de Demócrito y la teoría atómica de Dalton?',
+            options: [
+                'Dalton no creía en el vacío', 
+                'Dalton basó su teoría en la experimentación científica', 
+                'Demócrito decía que los átomos eran divisibles', 
+                'Dalton propuso solo un tipo de átomo', 
+                'No hay diferencias fundamentales'
+            ],
+            answer: 1
+        },
+        {
+            level: 'medio',
+            question: 'Durante un cambio de estado, como la ebullición del agua, la temperatura...',
+            options: [
+                'Aumenta rápidamente', 
+                'Disminuye lentamente', 
+                'Permanece constante', 
+                'Varía según la presión', 
+                'Aumenta y disminuye'
+            ],
+            answer: 2
+        },
+        {
+            level: 'medio',
+            question: '¿Cuál de las siguientes afirmaciones sobre el estado líquido es correcta?',
+            options: [
+                'Tiene forma y volumen fijos.',
+                'Sus partículas solo pueden vibrar.',
+                'Tiene volumen fijo pero adopta la forma del recipiente.',
+                'Sus fuerzas de cohesión son casi nulas.',
+                'Todas las anteriores son falsas.'
+            ],
+            answer: 2
+        },
+        {
+            level: 'medio',
+            question: 'En una gráfica de calentamiento, la longitud de la meseta de fusión depende de:',
+            options: [
+                'La temperatura inicial',
+                'La cantidad de sustancia (masa)',
+                'La velocidad de calentamiento',
+                'El tipo de termómetro usado',
+                'Todas las anteriores son correctas'
+            ],
+            answer: 1
+        },
+        {
+            level: 'medio',
+            question: 'El postulado de Dalton sobre la conservación de los átomos en reacciones químicas es la base de la ley de:',
+            options: [
+                'Gay-Lussac',
+                'Proust (Proporciones Definidas)',
+                'Lavoisier (Conservación de la Masa)',
+                'Avogadro',
+                'Boyle-Mariotte'
+            ],
+            answer: 2
+        },
+        {
+            level: 'medio',
+            question: '¿Por qué los líquidos son difíciles de comprimir?',
+            options: [
+                'Porque sus partículas tienen mucha energía cinética',
+                'Porque las fuerzas de cohesión son muy débiles',
+                'Porque sus partículas ya están muy próximas entre sí',
+                'Porque no tienen forma fija',
+                'Los líquidos son fáciles de comprimir'
+            ],
+            answer: 2
+        },
+        {
+            level: 'medio',
+            question: 'El paso directo de gas a sólido se denomina:',
+            options: ['Condensación', 'Solidificación', 'Sublimación', 'Fusión', 'Sublimación inversa (o deposición)'],
+            answer: 4
+        },
+        {
+            level: 'medio',
+            question: '¿Cómo se comparan las fuerzas intermoleculares (de cohesión) en los tres estados?',
+            options: ['Sólido ≈ Líquido > Gas', 'Gas > Líquido > Sólido', 'Sólido > Líquido > Gas', 'Líquido > Sólido > Gas', 'Son iguales en los tres estados'],
+            answer: 2
+        },
+        {
+            level: 'medio',
+            question: 'Cuando se calienta un gas en un recipiente cerrado, su presión aumenta porque las partículas...',
+            options: [
+                'Se hacen más grandes',
+                'Chocan con más frecuencia y más fuerza contra las paredes',
+                'Aumentan sus fuerzas de cohesión',
+                'Se mueven más despacio',
+                'Todas las anteriores son falsas'
+            ],
+            answer: 1
+        },
+        {
+            level: 'medio',
+            question: '¿Qué propiedad NO es característica de los gases?',
+            options: [
+                'Baja densidad',
+                'Compresibilidad',
+                'Volumen definido',
+                'Expansibilidad',
+                'Todas son características de los gases'
+            ],
+            answer: 2
+        },
+        // Difícil (10 questions)
+        {
+            level: 'dificil',
+            question: 'En la gráfica de calentamiento, ¿por qué la temperatura se mantiene constante durante la fusión?',
+            options: [
+                'Porque el líquido pierde energía al formarse.',
+                'Porque la energía añadida se usa para aumentar la velocidad de las partículas.',
+                'Porque la energía añadida se invierte en romper las fuerzas de cohesión entre partículas.',
+                'Porque el termómetro no funciona bien durante los cambios de estado.',
+                'Todas las anteriores son verdaderas.'
+            ],
+            answer: 2
+        },
+        {
+            level: 'dificil',
+            question: 'Según la teoría cinético-molecular, un gas ejerce presión sobre las paredes de su recipiente porque...',
+            options: [
+                'Las partículas del gas son pesadas.',
+                'Las partículas chocan continuamente contra las paredes.',
+                'Las fuerzas de atracción entre partículas las empujan hacia las paredes.',
+                'El gas intenta escapar del recipiente.',
+                'Tanto A como C son correctas.'
+            ],
+            answer: 1
+        },
+        {
+            level: 'dificil',
+            question: '¿Cuál de los postulados de Dalton se demostró más tarde que era incorrecto con el descubrimiento de los isótopos y las partículas subatómicas?',
+            options: [
+                'Los átomos se conservan en las reacciones químicas.',
+                'Los compuestos se forman en proporciones sencillas.',
+                'La materia está formada por átomos.',
+                'Los átomos de un mismo elemento son idénticos en masa y propiedades.',
+                'Ninguno de los postulados es incorrecto.'
+            ],
+            answer: 3
+        },
+        {
+            level: 'dificil',
+            question: '¿Qué es el "calor latente de vaporización"?',
+            options: [
+                'La temperatura a la que un líquido hierve.',
+                'La energía necesaria para elevar la temperatura de un gas.',
+                'El calor que se libera durante la condensación.',
+                'La energía requerida para convertir 1 kg de líquido en gas a temperatura constante.',
+                'Ninguna de las anteriores es correcta.'
+            ],
+            answer: 3
+        },
+        {
+            level: 'dificil',
+            question: '¿Cuál de los siguientes procesos es exotérmico (libera energía)?',
+            options: ['Fusión', 'Sublimación', 'Vaporización', 'Deposición (sublimación inversa)', 'Todos son endotérmicos'],
+            answer: 3
+        },
+        {
+            level: 'dificil',
+            question: 'La teoría cinético-molecular asume un "gas ideal". ¿Cuál de estas NO es una característica de un gas ideal?',
+            options: [
+                'Las partículas no tienen volumen propio.',
+                'Existen fuertes fuerzas de atracción entre las partículas.',
+                'Los choques entre partículas son perfectamente elásticos.',
+                'Las partículas se mueven en línea recta hasta que chocan.',
+                'Todas son características de un gas ideal.'
+            ],
+            answer: 1
+        },
+        {
+            level: 'dificil',
+            question: '¿Por qué la mayoría de las sustancias son más densas en estado sólido que en estado líquido (con el agua como notable excepción)?',
+            options: [
+                'Porque las partículas pierden masa al solidificarse.',
+                'Porque el empaquetamiento de las partículas suele ser más compacto y ordenado en el sólido.',
+                'Porque las fuerzas de cohesión desaparecen en el líquido.',
+                'Porque la energía cinética es mayor en el sólido.',
+                'Todas las anteriores son falsas.'
+            ],
+            answer: 1
+        },
+        {
+            level: 'dificil',
+            question: '¿Cuál de las siguientes afirmaciones es completamente FALSA?',
+            options: [
+                'Dalton retomó las ideas atomistas de los filósofos griegos.',
+                'La energía cinética media de las partículas de un cuerpo es proporcional a su temperatura absoluta.',
+                'En un cambio de estado, coexisten dos fases a la misma temperatura.',
+                'Las fuerzas de cohesión en los gases son muy intensas, por eso se expanden.',
+                'Aristóteles creía que la materia era continua.'
+            ],
+            answer: 3
+        },
+        {
+            level: 'dificil',
+            question: 'Si se aumenta la presión sobre un líquido que está hirviendo, su punto de ebullición...',
+            options: [
+                'Disminuirá, porque las partículas tienen menos espacio.',
+                'No cambiará, es una propiedad constante.',
+                'Aumentará, porque se necesita más energía para que las partículas escapen a la fase gaseosa.',
+                'Dependerá del líquido, en algunos sube y en otros baja.',
+                'Todas las afirmaciones son incorrectas.'
+            ],
+            answer: 2
+        },
+        {
+            level: 'dificil',
+            question: 'Se tienen dos recipientes idénticos, uno con 1 litro de gas A y otro con 1 litro de gas B a la misma presión y temperatura. Según la ley de Avogadro (y la teoría de Dalton), podemos afirmar que:',
+            options: [
+                'La masa de gas en ambos recipientes es la misma.',
+                'Ambos recipientes contienen el mismo número de átomos.',
+                'El gas A y el gas B deben ser el mismo elemento.',
+                'Ambos recipientes contienen el mismo número de partículas (moléculas o átomos).',
+                'Ninguna de las anteriores se puede afirmar.'
+            ],
+            answer: 3
+        }
+    ];
+
+    let currentQuestions = [];
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const levelSelector = document.getElementById('level-selector');
+    const quizContainer = document.getElementById('quiz-container');
+    const resultsContainer = document.getElementById('results-container');
+    const questionCounter = document.getElementById('question-counter');
+    const scoreDisplay = document.getElementById('score-display');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const nextBtn = document.getElementById('next-btn');
+    const celebrationContainer = document.getElementById('celebration');
+
+    function startQuiz(level) {
+        currentQuestions = questions.filter(q => q.level === level);
+        // Randomize questions for replayability
+        currentQuestions.sort(() => Math.random() - 0.5);
+        currentQuestionIndex = 0;
+        score = 0;
+        
+        levelSelector.classList.add('hidden');
+        resultsContainer.classList.add('hidden');
+        quizContainer.classList.remove('hidden');
+        
+        updateScoreDisplay();
+        displayQuestion();
+    }
+
+    function displayQuestion() {
+        nextBtn.classList.add('hidden');
+        optionsContainer.classList.remove('disabled');
+
+        const question = currentQuestions[currentQuestionIndex];
+        questionCounter.textContent = `Pregunta ${currentQuestionIndex + 1} de ${currentQuestions.length}`;
+        questionText.textContent = question.question;
+
+        optionsContainer.innerHTML = '';
+        question.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.textContent = option;
+            button.classList.add('option-btn', 'w-full', 'text-left', 'p-4', 'border-2', 'rounded-lg', 'bg-gray-100', 'hover:bg-blue-100', 'hover:border-blue-400');
+            button.onclick = () => selectAnswer(index, button);
+            optionsContainer.appendChild(button);
+        });
+    }
+
+    function selectAnswer(selectedIndex, button) {
+        const question = currentQuestions[currentQuestionIndex];
+        const correctIndex = question.answer;
+        
+        optionsContainer.classList.add('disabled');
+        
+        if (selectedIndex === correctIndex) {
+            score++;
+            button.classList.add('correct');
+        } else {
+            button.classList.add('incorrect');
+            optionsContainer.children[correctIndex].classList.add('correct');
+        }
+        
+        updateScoreDisplay();
+        nextBtn.classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < currentQuestions.length) {
+            displayQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function updateScoreDisplay() {
+        scoreDisplay.textContent = `Puntuación: ${score}`;
+    }
+
+    function showResults() {
+        quizContainer.classList.add('hidden');
+        resultsContainer.classList.remove('hidden');
+        
+        const grade = ((score / currentQuestions.length) * 10).toFixed(1);
+        
+        document.getElementById('final-score').textContent = `Tu puntuación final es ${score} de ${currentQuestions.length}.`;
+        document.getElementById('final-grade').textContent = grade;
+        
+        if (grade > 9) {
+            document.getElementById('celebration-grade').textContent = grade;
+            celebrationContainer.classList.remove('hidden');
+        }
+    }
+
+    function resetQuiz() {
+        resultsContainer.classList.add('hidden');
+        celebrationContainer.classList.add('hidden');
+        levelSelector.classList.remove('hidden');
+    }
+</script>
+</body>
+</html>
+
